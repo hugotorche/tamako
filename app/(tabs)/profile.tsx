@@ -8,30 +8,40 @@ import {
   Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-
-const STATS = [
-  { label: 'Post Karma', value: '47.2k', icon: '⬆️' },
-  { label: 'Comment Karma', value: '12.8k', icon: '💬' },
-  { label: 'Gold', value: '3', icon: '🥇' },
-  { label: 'Cake Day', value: 'Jun 4', icon: '🎂' },
-];
-
-const SETTINGS_ITEMS = [
-  { icon: 'person-outline', label: 'Account settings' },
-  { icon: 'shield-checkmark-outline', label: 'Privacy & Safety' },
-  { icon: 'notifications-outline', label: 'Notifications' },
-  { icon: 'color-palette-outline', label: 'Appearance' },
-  { icon: 'help-circle-outline', label: 'Help Center' },
-  { icon: 'log-out-outline', label: 'Log Out', destructive: true },
-] as const;
+import { useLanguage } from '../../contexts/LanguageContext';
 
 export default function ProfileScreen() {
+  const { t, lang, toggleLang } = useLanguage();
   const [darkMode, setDarkMode] = useState(true);
   const [nsfwFilter, setNsfwFilter] = useState(false);
 
+  const STATS = [
+    { labelKey: 'postKarma' as const, value: '47.2k', icon: '⬆️' },
+    { labelKey: 'commentKarma' as const, value: '12.8k', icon: '💬' },
+    { labelKey: 'gold' as const, value: '3', icon: '🥇' },
+    { labelKey: 'cakeDay' as const, value: 'Jun 4', icon: '🎂' },
+  ];
+
+  const ACTIVITY_ITEMS = [
+    { icon: 'document-text-outline', labelKey: 'myPosts' as const, count: 142 },
+    { icon: 'chatbubble-outline', labelKey: 'myComments' as const, count: 1829 },
+    { icon: 'bookmark-outline', labelKey: 'saved' as const, count: 67 },
+    { icon: 'heart-outline', labelKey: 'upvoted' as const, count: 5031 },
+    { icon: 'arrow-down-outline', labelKey: 'downvoted' as const, count: 234 },
+    { icon: 'time-outline', labelKey: 'history' as const, count: null },
+  ];
+
+  const SETTINGS_ITEMS = [
+    { icon: 'person-outline', labelKey: 'accountSettings' as const },
+    { icon: 'shield-checkmark-outline', labelKey: 'privacySafety' as const },
+    { icon: 'notifications-outline', labelKey: 'notifications' as const },
+    { icon: 'color-palette-outline', labelKey: 'appearance' as const },
+    { icon: 'help-circle-outline', labelKey: 'helpCenter' as const },
+    { icon: 'log-out-outline', labelKey: 'logOut' as const, destructive: true },
+  ] as const;
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
-      {/* Avatar & name */}
       <View style={styles.profileHeader}>
         <View style={styles.avatarRing}>
           <View style={styles.avatar}>
@@ -42,7 +52,7 @@ export default function ProfileScreen() {
         <View style={styles.onlineIndicator} />
 
         <Text style={styles.username}>u/tamako_user</Text>
-        <Text style={styles.joinDate}>Member since June 2020</Text>
+        <Text style={styles.joinDate}>{t('memberSince')} June 2020</Text>
 
         <View style={styles.trophyRow}>
           <Text style={styles.trophy}>🏆</Text>
@@ -51,31 +61,22 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      {/* Stats */}
       <View style={styles.statsGrid}>
         {STATS.map((stat) => (
-          <View key={stat.label} style={styles.statCard}>
+          <View key={stat.labelKey} style={styles.statCard}>
             <Text style={styles.statIcon}>{stat.icon}</Text>
             <Text style={styles.statValue}>{stat.value}</Text>
-            <Text style={styles.statLabel}>{stat.label}</Text>
+            <Text style={styles.statLabel}>{t(stat.labelKey)}</Text>
           </View>
         ))}
       </View>
 
-      {/* Quick actions */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>ACTIVITY</Text>
-        {[
-          { icon: 'document-text-outline', label: 'My Posts', count: 142 },
-          { icon: 'chatbubble-outline', label: 'My Comments', count: 1829 },
-          { icon: 'bookmark-outline', label: 'Saved', count: 67 },
-          { icon: 'heart-outline', label: 'Upvoted', count: 5031 },
-          { icon: 'arrow-down-outline', label: 'Downvoted', count: 234 },
-          { icon: 'time-outline', label: 'History', count: null },
-        ].map((item) => (
-          <TouchableOpacity key={item.label} style={styles.menuItem}>
+        <Text style={styles.sectionTitle}>{t('activity')}</Text>
+        {ACTIVITY_ITEMS.map((item) => (
+          <TouchableOpacity key={item.labelKey} style={styles.menuItem}>
             <Ionicons name={item.icon as any} size={20} color="#818384" />
-            <Text style={styles.menuLabel}>{item.label}</Text>
+            <Text style={styles.menuLabel}>{t(item.labelKey)}</Text>
             <View style={styles.menuRight}>
               {item.count !== null && (
                 <Text style={styles.menuCount}>{item.count.toLocaleString()}</Text>
@@ -86,12 +87,12 @@ export default function ProfileScreen() {
         ))}
       </View>
 
-      {/* Preferences */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>PREFERENCES</Text>
+        <Text style={styles.sectionTitle}>{t('preferences')}</Text>
+
         <View style={styles.menuItem}>
           <Ionicons name="moon-outline" size={20} color="#818384" />
-          <Text style={styles.menuLabel}>Dark Mode</Text>
+          <Text style={styles.menuLabel}>{t('darkMode')}</Text>
           <Switch
             value={darkMode}
             onValueChange={setDarkMode}
@@ -99,9 +100,10 @@ export default function ProfileScreen() {
             thumbColor="#FFFFFF"
           />
         </View>
+
         <View style={styles.menuItem}>
           <Ionicons name="eye-off-outline" size={20} color="#818384" />
-          <Text style={styles.menuLabel}>NSFW Filter</Text>
+          <Text style={styles.menuLabel}>{t('nsfwFilter')}</Text>
           <Switch
             value={nsfwFilter}
             onValueChange={setNsfwFilter}
@@ -109,13 +111,22 @@ export default function ProfileScreen() {
             thumbColor="#FFFFFF"
           />
         </View>
+
+        <TouchableOpacity style={styles.menuItem} onPress={toggleLang}>
+          <Ionicons name="language-outline" size={20} color="#818384" />
+          <Text style={styles.menuLabel}>{t('language')}</Text>
+          <View style={styles.langToggle}>
+            <Text style={[styles.langOption, lang === 'en' && styles.langOptionActive]}>EN</Text>
+            <Text style={styles.langSep}>|</Text>
+            <Text style={[styles.langOption, lang === 'ja' && styles.langOptionActive]}>日本語</Text>
+          </View>
+        </TouchableOpacity>
       </View>
 
-      {/* Settings */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>SETTINGS</Text>
+        <Text style={styles.sectionTitle}>{t('settings')}</Text>
         {SETTINGS_ITEMS.map((item) => (
-          <TouchableOpacity key={item.label} style={styles.menuItem}>
+          <TouchableOpacity key={item.labelKey} style={styles.menuItem}>
             <Ionicons
               name={item.icon as any}
               size={20}
@@ -127,14 +138,14 @@ export default function ProfileScreen() {
                 'destructive' in item && item.destructive && { color: '#FF585B' },
               ]}
             >
-              {item.label}
+              {t(item.labelKey)}
             </Text>
             <Ionicons name="chevron-forward" size={16} color="#818384" />
           </TouchableOpacity>
         ))}
       </View>
 
-      <Text style={styles.version}>Tamako v1.0.0 — All rights reserved</Text>
+      <Text style={styles.version}>{t('version')}</Text>
     </ScrollView>
   );
 }
@@ -263,6 +274,27 @@ const styles = StyleSheet.create({
   },
   menuCount: {
     color: '#818384',
+    fontSize: 13,
+  },
+  langToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#272729',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  langOption: {
+    color: '#818384',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  langOptionActive: {
+    color: '#FF4500',
+  },
+  langSep: {
+    color: '#343536',
     fontSize: 13,
   },
   version: {

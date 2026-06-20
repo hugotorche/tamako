@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 function TamakoLogo() {
   return (
@@ -11,6 +12,8 @@ function TamakoLogo() {
 }
 
 export default function TabLayout() {
+  const { t } = useLanguage();
+
   return (
     <Tabs
       screenOptions={{
@@ -31,7 +34,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('home'),
           headerTitle: () => <TamakoLogo />,
           headerRight: () => (
             <View style={styles.headerRight}>
@@ -51,8 +54,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="popular"
         options={{
-          title: 'Popular',
-          headerTitle: 'Popular',
+          title: t('popular'),
+          headerTitle: t('popular'),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'flame' : 'flame-outline'} size={24} color={color} />
           ),
@@ -61,8 +64,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="create"
         options={{
-          title: 'Create',
-          headerTitle: 'Create Post',
+          title: t('create'),
+          headerTitle: t('createPost'),
           tabBarIcon: ({ color }) => (
             <View style={styles.createBtn}>
               <Ionicons name="add" size={26} color="#FFFFFF" />
@@ -73,8 +76,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="communities"
         options={{
-          title: 'Communities',
-          headerTitle: 'Communities',
+          title: t('communities'),
+          headerTitle: t('communities'),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'grid' : 'grid-outline'} size={24} color={color} />
           ),
@@ -83,8 +86,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
-          headerTitle: 'Profile',
+          title: t('profile'),
+          headerTitle: t('profile'),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'person-circle' : 'person-circle-outline'} size={26} color={color} />
           ),

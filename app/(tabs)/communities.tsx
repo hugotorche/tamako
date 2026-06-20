@@ -10,8 +10,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { subreddits, formatMembers } from '../../data/mockData';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 export default function CommunitiesScreen() {
+  const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [joinedMap, setJoinedMap] = useState<Record<string, boolean>>(
     Object.fromEntries(subreddits.map((s) => [s.id, s.joined]))
@@ -28,12 +30,11 @@ export default function CommunitiesScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Search bar */}
       <View style={styles.searchBar}>
         <Ionicons name="search" size={16} color="#818384" />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search communities"
+          placeholder={t('searchCommunities')}
           placeholderTextColor="#818384"
           value={search}
           onChangeText={setSearch}
@@ -60,9 +61,9 @@ export default function CommunitiesScreen() {
             <View style={styles.info}>
               <Text style={styles.name}>{item.displayName}</Text>
               <Text style={styles.members}>
-                {formatMembers(item.memberCount)} members
+                {formatMembers(item.memberCount)} {t('members')}
                 {'  •  '}
-                <Text style={styles.online}>{formatMembers(item.onlineCount)} online</Text>
+                <Text style={styles.online}>{formatMembers(item.onlineCount)} {t('online')}</Text>
               </Text>
             </View>
 
@@ -71,7 +72,7 @@ export default function CommunitiesScreen() {
               onPress={() => toggleJoin(item.id)}
             >
               <Text style={[styles.joinText, joinedMap[item.id] && styles.joinedText]}>
-                {joinedMap[item.id] ? 'Joined' : 'Join'}
+                {joinedMap[item.id] ? t('joined') : t('join')}
               </Text>
             </TouchableOpacity>
           </TouchableOpacity>
@@ -79,7 +80,7 @@ export default function CommunitiesScreen() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         contentContainerStyle={{ paddingBottom: 20 }}
         ListHeaderComponent={() => (
-          <Text style={styles.sectionLabel}>YOUR COMMUNITIES</Text>
+          <Text style={styles.sectionLabel}>{t('yourCommunities')}</Text>
         )}
       />
     </View>

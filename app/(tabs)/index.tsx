@@ -10,36 +10,38 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import PostCard from '../../components/PostCard';
 import { posts } from '../../data/mockData';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { TranslationKey } from '../../i18n/translations';
 
-const SORT_OPTIONS = ['Best', 'Hot', 'New', 'Top', 'Rising'] as const;
+const SORT_OPTIONS: { key: TranslationKey; icon: string }[] = [
+  { key: 'best', icon: 'star' },
+  { key: 'hot', icon: 'flame' },
+  { key: 'new', icon: 'sparkles' },
+  { key: 'top', icon: 'trophy' },
+  { key: 'rising', icon: 'trending-up' },
+];
 
 export default function HomeScreen() {
-  const [sort, setSort] = useState<(typeof SORT_OPTIONS)[number]>('Hot');
+  const { t } = useLanguage();
+  const [sortKey, setSortKey] = useState<TranslationKey>('hot');
 
   return (
     <View style={styles.container}>
-      {/* Sort bar */}
       <View style={styles.sortBar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sortScroll}>
-          {SORT_OPTIONS.map((option) => (
+          {SORT_OPTIONS.map(({ key, icon }) => (
             <TouchableOpacity
-              key={option}
-              style={[styles.sortBtn, sort === option && styles.sortBtnActive]}
-              onPress={() => setSort(option)}
+              key={key}
+              style={[styles.sortBtn, sortKey === key && styles.sortBtnActive]}
+              onPress={() => setSortKey(key)}
             >
               <Ionicons
-                name={
-                  option === 'Hot' ? 'flame' :
-                  option === 'New' ? 'sparkles' :
-                  option === 'Top' ? 'trophy' :
-                  option === 'Rising' ? 'trending-up' :
-                  'star'
-                }
+                name={icon as any}
                 size={14}
-                color={sort === option ? '#FF4500' : '#818384'}
+                color={sortKey === key ? '#FF4500' : '#818384'}
               />
-              <Text style={[styles.sortText, sort === option && styles.sortTextActive]}>
-                {option}
+              <Text style={[styles.sortText, sortKey === key && styles.sortTextActive]}>
+                {t(key)}
               </Text>
             </TouchableOpacity>
           ))}

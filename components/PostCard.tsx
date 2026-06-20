@@ -6,10 +6,12 @@ import {
   TouchableOpacity,
   Image,
   Pressable,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Post, formatVotes } from '../data/mockData';
+import { useLanguage, translateText } from '../contexts/LanguageContext';
 
 type Props = {
   post: Post;
@@ -17,84 +19,80 @@ type Props = {
 };
 
 export default function PostCard({ post, compact = false }: Props) {
+  const { t, lang } = useLanguage();
   const [voted, setVoted] = useState<'up' | 'down' | null>(null);
   const [localVotes, setLocalVotes] = useState(post.votes);
   const [saved, setSaved] = useState(false);
+  const [translatedTitle, setTranslatedTitle] = useState<string | null>(null);
+  const [translatedContent, setTranslatedContent] = useState<string | null>(null);
+  const [isTranslating, setIsTranslating] = useState(false);
   const router = useRouter();
 
   const handleUpvote = () => {
-    if (voted === 'up') {
-      setVoted(null);
-      setLocalVotes(post.votes);
-    } else {
-      setVoted('up');
-      setLocalVotes(post.votes + 1);
-    }
+    if (voted === 'up') { setVoted(null); setLocalVotes(post.votes); }
+    else { setVoted('up'); setLocalVotes(post.votes + 1); }
   };
 
   const handleDownvote = () => {
-    if (voted === 'down') {
-      setVoted(null);
-      setLocalVotes(post.votes);
-    } else {
-      setVoted('down');
-      setLocalVotes(post.votes - 1);
+    if (voted === 'down') { setVoted(null); setLocalVotes(post.votes); }
+    else { setVoted('down'); setLocalVotes(post.votes - 1); }
+  };
+
+  const handleTranslate = async () => {
+    if (translatedTitle) {
+      setTranslatedTitle(null);
+      setTranslatedContent(null);
+      return;
+    }
+    setIsTranslating(true);
+    try {
+      const targetLang = lang === 'en' ? 'ja' : 'en';
+      const [title, content] = await Promise.all([
+        translateText(post.title, targetLang),
+        post.content ? translateText(post.content, targetLang) : Promise.resolve(''),
+      ]);
+      setTranslatedTitle(title);
+      setTranslatedContent(content || null);
+    } finally {
+      setIsTranslating(false);
     }
   };
 
-  const voteColor =
-    voted === 'up' ? '#FF4500' : voted === 'down' ? '#7193FF' : '#818384';
+  const voteColor = voted === 'up' ? '#FF4500' : voted === 'down' ? '#7193FF' : '#818384';
 
   return (
     <Pressable
       style={styles.card}
       onPress={() => router.push(`/post/${post.id}`)}
     >
-      {/* Vote column */}
       <View style={styles.voteCol}>
         <TouchableOpacity onPress={handleUpvote}>
-          <Ionicons
-            name="arrow-up"
-            size={20}
-            color={voted === 'up' ? '#FF4500' : '#818384'}
-          />
+          <Ionicons name="arrow-up" size={20} color={voted === 'up' ? '#FF4500' : '#818384'} />
         </TouchableOpacity>
-        <Text style={[styles.voteCount, { color: voteColor }]}>
-          {formatVotes(localVotes)}
-        </Text>
+        <Text style={[styles.voteCount, { color: voteColor }]}>{formatVotes(localVotes)}</Text>
         <TouchableOpacity onPress={handleDownvote}>
-          <Ionicons
-            name="arrow-down"
-            size={20}
-            color={voted === 'down' ? '#7193FF' : '#818384'}
-          />
+          <Ionicons name="arrow-down" size={20} color={voted === 'down' ? '#7193FF' : '#818384'} />
         </TouchableOpacity>
       </View>
 
-      {/* Content column */}
       <View style={styles.contentCol}>
-        {/* Subreddit row */}
         <View style={styles.metaRow}>
           <Text style={styles.subredditIcon}>{post.subredditIcon}</Text>
           <TouchableOpacity onPress={() => router.push(`/t/${post.subreddit}`)}>
             <Text style={styles.subredditName}>r/{post.subreddit}</Text>
           </TouchableOpacity>
           <Text style={styles.dot}>•</Text>
-          <Text style={styles.timeAgo}>Posted by u/{post.author} {post.timeAgo} ago</Text>
+          <Text style={styles.timeAgo}>{t('postedBy')} u/{post.author} {post.timeAgo} {t('ago')}</Text>
         </View>
 
-        {/* Awards */}
         {post.awards.length > 0 && (
           <View style={styles.awardsRow}>
             {post.awards.map((award) => (
-              <Text key={award.id} style={styles.award}>
-                {award.emoji} {award.count}
-              </Text>
+              <Text key={award.id} style={styles.award}>{award.emoji} {award.count}</Text>
             ))}
           </View>
         )}
 
-        {/* Title */}
         <View style={styles.titleRow}>
           {post.flair && (
             <View style={[styles.flairBadge, { backgroundColor: post.flairColor + '30' }]}>
@@ -102,57 +100,59 @@ export default function PostCard({ post, compact = false }: Props) {
             </View>
           )}
           <Text style={styles.title} numberOfLines={compact ? 3 : undefined}>
-            {post.title}
+            {translatedTitle ?? post.title}
           </Text>
         </View>
 
-        {/* Image */}
-        {post.isImage && post.imageUrl && (
-          <Image
-            source={{ uri: post.imageUrl }}
-            style={styles.image}
-            resizeMode="cover"
-          />
-        )}
-
-        {/* Text preview */}
-        {!post.isImage && post.content !== '' && (
-          <Text style={styles.content} numberOfLines={2}>
-            {post.content}
+        {translatedTitle && (
+          <Text style={styles.translationNote}>
+            {lang === 'en' ? '🇯🇵 翻訳' : '🇬🇧 Translated'}
           </Text>
         )}
 
-        {/* Action bar */}
+        {post.isImage && post.imageUrl && (
+          <Image source={{ uri: post.imageUrl }} style={styles.image} resizeMode="cover" />
+        )}
+
+        {!post.isImage && (translatedContent ?? post.content) !== '' && (
+          <Text style={styles.content} numberOfLines={2}>
+            {translatedContent ?? post.content}
+          </Text>
+        )}
+
         <View style={styles.actionBar}>
-          <TouchableOpacity
-            style={styles.action}
-            onPress={() => router.push(`/post/${post.id}`)}
-          >
+          <TouchableOpacity style={styles.action} onPress={() => router.push(`/post/${post.id}`)}>
             <Ionicons name="chatbubble-outline" size={15} color="#818384" />
             <Text style={styles.actionText}>{formatVotes(post.commentCount)}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.action}>
             <Ionicons name="share-social-outline" size={15} color="#818384" />
-            <Text style={styles.actionText}>Share</Text>
+            <Text style={styles.actionText}>{t('share')}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.action}
-            onPress={() => setSaved(!saved)}
-          >
+          <TouchableOpacity style={styles.action} onPress={() => setSaved(!saved)}>
             <Ionicons
               name={saved ? 'bookmark' : 'bookmark-outline'}
               size={15}
               color={saved ? '#FFB000' : '#818384'}
             />
             <Text style={[styles.actionText, saved && { color: '#FFB000' }]}>
-              {saved ? 'Saved' : 'Save'}
+              {saved ? t('saved') : t('save')}
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.action}>
-            <Ionicons name="ellipsis-horizontal" size={15} color="#818384" />
+          <TouchableOpacity style={[styles.action, styles.translateBtn]} onPress={handleTranslate} disabled={isTranslating}>
+            {isTranslating ? (
+              <ActivityIndicator size="small" color="#0079D3" />
+            ) : (
+              <>
+                <Ionicons name="language-outline" size={15} color={translatedTitle ? '#0079D3' : '#818384'} />
+                <Text style={[styles.actionText, translatedTitle && { color: '#0079D3' }]}>
+                  {isTranslating ? t('translating') : translatedTitle ? t('showOriginal') : t('translate')}
+                </Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -190,28 +190,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 4,
   },
-  subredditIcon: {
-    fontSize: 13,
-  },
-  subredditName: {
-    color: '#D7DADC',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  dot: {
-    color: '#818384',
-    fontSize: 10,
-  },
-  timeAgo: {
-    color: '#818384',
-    fontSize: 11,
-    flex: 1,
-  },
-  awardsRow: {
-    flexDirection: 'row',
-    gap: 6,
-    flexWrap: 'wrap',
-  },
+  subredditIcon: { fontSize: 13 },
+  subredditName: { color: '#D7DADC', fontSize: 12, fontWeight: '700' },
+  dot: { color: '#818384', fontSize: 10 },
+  timeAgo: { color: '#818384', fontSize: 11, flex: 1 },
+  awardsRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   award: {
     fontSize: 12,
     color: '#D7DADC',
@@ -220,41 +203,14 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 10,
   },
-  titleRow: {
-    gap: 4,
-  },
-  flairBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
-  },
-  flairText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  title: {
-    color: '#D7DADC',
-    fontSize: 15,
-    fontWeight: '500',
-    lineHeight: 20,
-  },
-  image: {
-    width: '100%',
-    height: 220,
-    borderRadius: 8,
-    backgroundColor: '#272729',
-  },
-  content: {
-    color: '#818384',
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  actionBar: {
-    flexDirection: 'row',
-    gap: 4,
-    marginTop: 4,
-  },
+  titleRow: { gap: 4 },
+  flairBadge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 },
+  flairText: { fontSize: 11, fontWeight: '600' },
+  title: { color: '#D7DADC', fontSize: 15, fontWeight: '500', lineHeight: 20 },
+  translationNote: { color: '#818384', fontSize: 11 },
+  image: { width: '100%', height: 220, borderRadius: 8, backgroundColor: '#272729' },
+  content: { color: '#818384', fontSize: 13, lineHeight: 18 },
+  actionBar: { flexDirection: 'row', gap: 4, marginTop: 4, flexWrap: 'wrap' },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -264,9 +220,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#272729',
   },
-  actionText: {
-    color: '#818384',
-    fontSize: 12,
-    fontWeight: '600',
+  translateBtn: {
+    minWidth: 80,
+    justifyContent: 'center',
   },
+  actionText: { color: '#818384', fontSize: 12, fontWeight: '600' },
 });

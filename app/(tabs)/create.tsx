@@ -9,15 +9,18 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useLanguage } from '../../contexts/LanguageContext';
 
-const POST_TYPES = [
-  { id: 'text', label: 'Text', icon: 'document-text-outline' },
-  { id: 'image', label: 'Image', icon: 'image-outline' },
-  { id: 'link', label: 'Link', icon: 'link-outline' },
-  { id: 'poll', label: 'Poll', icon: 'bar-chart-outline' },
-] as const;
+const POST_TYPE_KEYS = ['text', 'image', 'link', 'poll'] as const;
+const POST_TYPE_ICONS: Record<string, string> = {
+  text: 'document-text-outline',
+  image: 'image-outline',
+  link: 'link-outline',
+  poll: 'bar-chart-outline',
+};
 
 export default function CreateScreen() {
+  const { t } = useLanguage();
   const [postType, setPostType] = useState<'text' | 'image' | 'link' | 'poll'>('text');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -25,50 +28,47 @@ export default function CreateScreen() {
 
   const handleSubmit = () => {
     if (!title.trim()) {
-      Alert.alert('Error', 'Please add a title.');
+      Alert.alert(t('errorTitle'), t('errorBody'));
       return;
     }
-    Alert.alert('Posted!', 'Your post has been submitted to r/' + (community || 'all'), [
-      { text: 'OK', onPress: () => { setTitle(''); setBody(''); setCommunity(''); } },
+    Alert.alert(t('postedTitle'), `${t('postedTo')} r/${community || 'all'}`, [
+      { text: t('ok'), onPress: () => { setTitle(''); setBody(''); setCommunity(''); } },
     ]);
   };
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      {/* Community selector */}
       <TouchableOpacity style={styles.communityBtn}>
         <Ionicons name="people-outline" size={18} color="#818384" />
         <Text style={[styles.communityText, community && { color: '#D7DADC' }]}>
-          {community ? `r/${community}` : 'Choose a community'}
+          {community ? `r/${community}` : t('chooseACommunity')}
         </Text>
         <Ionicons name="chevron-down" size={16} color="#818384" />
       </TouchableOpacity>
 
-      {/* Post type tabs */}
       <View style={styles.typeRow}>
-        {POST_TYPES.map((type) => (
+        {POST_TYPE_KEYS.map((type) => (
           <TouchableOpacity
-            key={type.id}
-            style={[styles.typeBtn, postType === type.id && styles.typeBtnActive]}
-            onPress={() => setPostType(type.id as typeof postType)}
+            key={type}
+            style={[styles.typeBtn, postType === type && styles.typeBtnActive]}
+            onPress={() => setPostType(type)}
           >
             <Ionicons
-              name={type.icon as any}
+              name={POST_TYPE_ICONS[type] as any}
               size={16}
-              color={postType === type.id ? '#FF4500' : '#818384'}
+              color={postType === type ? '#FF4500' : '#818384'}
             />
-            <Text style={[styles.typeLabel, postType === type.id && { color: '#FF4500' }]}>
-              {type.label}
+            <Text style={[styles.typeLabel, postType === type && { color: '#FF4500' }]}>
+              {t(type as any)}
             </Text>
           </TouchableOpacity>
         ))}
       </View>
 
-      {/* Title input */}
       <View style={styles.inputCard}>
         <TextInput
           style={styles.titleInput}
-          placeholder="Title"
+          placeholder={t('titlePlaceholder')}
           placeholderTextColor="#818384"
           value={title}
           onChangeText={setTitle}
@@ -78,12 +78,11 @@ export default function CreateScreen() {
         <Text style={styles.charCount}>{title.length}/300</Text>
       </View>
 
-      {/* Body input */}
       {postType === 'text' && (
         <View style={styles.inputCard}>
           <TextInput
             style={styles.bodyInput}
-            placeholder="Text (optional)"
+            placeholder={t('textOptional')}
             placeholderTextColor="#818384"
             value={body}
             onChangeText={setBody}
@@ -95,7 +94,7 @@ export default function CreateScreen() {
       {postType === 'image' && (
         <TouchableOpacity style={styles.uploadArea}>
           <Ionicons name="cloud-upload-outline" size={32} color="#818384" />
-          <Text style={styles.uploadText}>Tap to upload an image or video</Text>
+          <Text style={styles.uploadText}>{t('uploadImage')}</Text>
         </TouchableOpacity>
       )}
 
@@ -103,7 +102,7 @@ export default function CreateScreen() {
         <View style={styles.inputCard}>
           <TextInput
             style={styles.titleInput}
-            placeholder="URL"
+            placeholder={t('url')}
             placeholderTextColor="#818384"
             keyboardType="url"
             autoCapitalize="none"
@@ -113,7 +112,7 @@ export default function CreateScreen() {
 
       {postType === 'poll' && (
         <View style={styles.inputCard}>
-          {['Option 1', 'Option 2'].map((placeholder, i) => (
+          {([t('option1'), t('option2')] as string[]).map((placeholder, i) => (
             <TextInput
               key={i}
               style={[styles.titleInput, i > 0 && { borderTopColor: '#343536', borderTopWidth: 1 }]}
@@ -123,37 +122,29 @@ export default function CreateScreen() {
           ))}
           <TouchableOpacity style={styles.addOptionBtn}>
             <Ionicons name="add" size={16} color="#0079D3" />
-            <Text style={styles.addOptionText}>Add option</Text>
+            <Text style={styles.addOptionText}>{t('addOption')}</Text>
           </TouchableOpacity>
         </View>
       )}
 
-      {/* Tags / Flair */}
       <View style={styles.optionsRow}>
-        <TouchableOpacity style={styles.optionChip}>
-          <Ionicons name="pricetag-outline" size={15} color="#818384" />
-          <Text style={styles.optionText}>Flair</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.optionChip}>
-          <Ionicons name="eye-off-outline" size={15} color="#818384" />
-          <Text style={styles.optionText}>Spoiler</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.optionChip}>
-          <Ionicons name="warning-outline" size={15} color="#818384" />
-          <Text style={styles.optionText}>NSFW</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.optionChip}>
-          <Ionicons name="location-outline" size={15} color="#818384" />
-          <Text style={styles.optionText}>OC</Text>
-        </TouchableOpacity>
+        {(['flair', 'spoiler', 'nsfw', 'oc'] as const).map((key) => (
+          <TouchableOpacity key={key} style={styles.optionChip}>
+            <Ionicons
+              name={key === 'flair' ? 'pricetag-outline' : key === 'spoiler' ? 'eye-off-outline' : key === 'nsfw' ? 'warning-outline' : 'location-outline'}
+              size={15}
+              color="#818384"
+            />
+            <Text style={styles.optionText}>{t(key)}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
-      {/* Submit */}
       <TouchableOpacity
         style={[styles.submitBtn, !title.trim() && styles.submitBtnDisabled]}
         onPress={handleSubmit}
       >
-        <Text style={styles.submitText}>Post</Text>
+        <Text style={styles.submitText}>{t('post')}</Text>
       </TouchableOpacity>
     </ScrollView>
   );
